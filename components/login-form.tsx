@@ -17,10 +17,20 @@ export function LoginForm({
   configured,
   showPreview,
   screenshots = [],
+  onSignIn,
+  onDemo,
+  identifierLabel = "Username",
+  identifierPlaceholder = "Your username",
+  children,
 }: {
   configured: boolean;
   showPreview: boolean;
   screenshots?: LoginScreenshot[];
+  onSignIn?: (username: string, password: string) => Promise<void>;
+  onDemo?: () => void;
+  identifierLabel?: string;
+  identifierPlaceholder?: string;
+  children?: React.ReactNode;
 }) {
   const { t } = useLanguage();
   const [error, setError] = useState("");
@@ -40,6 +50,14 @@ export function LoginForm({
       return;
     }
     try {
+      if (onSignIn) {
+        await onSignIn(
+          String(data.get("username")).trim(),
+          String(data.get("password")),
+        );
+        setBusy(false);
+        return;
+      }
       const response = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -55,8 +73,14 @@ export function LoginForm({
         return;
       }
       window.location.assign("/");
-    } catch {
-      setError(t("Could not connect. Try again."));
+    } catch (error) {
+      setError(
+        t(
+          onSignIn && error instanceof Error
+            ? error.message
+            : "Could not connect. Try again.",
+        ),
+      );
       setBusy(false);
     }
   }
@@ -154,14 +178,14 @@ export function LoginForm({
           <h1 id="login-title">{t("Welcome back.")}</h1>
           <p>{t("Sign in to your workspace.")}</p>
           <form noValidate onSubmit={submit}>
-            <label htmlFor="username">{t("Username")}</label>
+            <label htmlFor="username">{t(identifierLabel)}</label>
             <input
               id="username"
               name="username"
               autoComplete="username"
               autoCapitalize="none"
               spellCheck={false}
-              placeholder={t("Your username")}
+              placeholder={t(identifierPlaceholder)}
               required
               disabled={!configured || busy}
             />
@@ -210,12 +234,19 @@ export function LoginForm({
               )}
             </button>
           </form>
-          {showPreview && (
-            <a className="preview-link" href="/demo">
-              {t("Open demo")}
-              <ArrowRight size={14} />
-            </a>
-          )}
+          {showPreview &&
+            (onDemo ? (
+              <button className="preview-link" type="button" onClick={onDemo}>
+                {t("Open demo")}
+                <ArrowRight size={14} />
+              </button>
+            ) : (
+              <a className="preview-link" href="/demo">
+                {t("Open demo")}
+                <ArrowRight size={14} />
+              </a>
+            ))}
+          {children}
         </section>
       </div>
     </main>

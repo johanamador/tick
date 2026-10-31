@@ -1,0 +1,15 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "types": ["vite/client"],
+    "plugins": [],
+    "incremental": false
+  },
+  "include": [
+    "./**/*.ts",
+    "./**/*.tsx",
+    "../components/**/*.tsx",
+    "../lib/**/*.ts"
+  ],
+  "exclude": ["dist", "../lib/supabase/server.ts"]
+}

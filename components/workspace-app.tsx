@@ -46,6 +46,7 @@ import {
   Download,
   Tag,
 } from "lucide-react";
+import { useWorkspaceRuntime } from "./workspace-runtime";
 import { AddDialog } from "./add-dialog";
 import { Modal } from "./modal";
 import { CompactSelect } from "./compact-select";
@@ -112,13 +113,21 @@ export function WorkspaceApp({
   email,
   demo = false,
   initialProfile,
+  headerActions,
 }: {
   initial: Workspace;
   email: string;
   demo?: boolean;
   initialProfile?: Profile;
+  headerActions?: React.ReactNode;
 }) {
   const { t, locale } = useLanguage();
+  const runtime = useWorkspaceRuntime();
+  function download(content: string, filename: string, type: string) {
+    void runtime
+      .download(content, filename, type)
+      .catch(() => notify("Could not export. Try again.", undefined, true));
+  }
   const [profile, setProfile] = useState<Profile>(
     initialProfile ?? {
       display_name: demo ? "Alex Morgan" : email.split("@")[0],
@@ -332,15 +341,7 @@ export function WorkspaceApp({
   ): Promise<T> {
     setPending((count) => count + 1);
     try {
-      const response = await fetch("/api/workspace", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action, ...payload }),
-        signal: AbortSignal.timeout(15000),
-      });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error || t("Could not save."));
-      return result.data as T;
+      return await runtime.mutate<T>(action, payload);
     } finally {
       setPending((count) => count - 1);
     }
@@ -641,17 +642,29 @@ export function WorkspaceApp({
       return;
     }
     if (demo) {
-      window.location.assign("/login");
+      runtime.leaveDemo();
       return;
     }
     try {
-      const response = await fetch("/api/auth/logout", { method: "POST" });
-      if (!response.ok) throw new Error();
-      window.location.assign("/login");
+      await runtime.signOut();
     } catch {
       notify(t("Could not sign out. Try again."), undefined, true);
     }
   }
+  useEffect(() =>
+    runtime.registerCloseGuard?.(async () => {
+      await flushNotes();
+      if (dirty.current.size || pending) {
+        notify(
+          "Wait for your changes to finish saving before closing.",
+          undefined,
+          true,
+        );
+        return false;
+      }
+      return true;
+    }),
+  );
   function navigate(next: Section) {
     setSection(next);
     setQuery("");
@@ -816,7 +829,15 @@ export function WorkspaceApp({
       <aside className={`sidebar ${sidebar ? "open" : ""}`}>
         <a
           className="app-brand"
-          href={demo ? "/demo" : "/"}
+          href={runtime.desktop ? "#" : demo ? "/demo" : "/"}
+          onClick={
+            runtime.desktop
+              ? (event) => {
+                  event.preventDefault();
+                  navigate("all");
+                }
+              : undefined
+          }
           aria-label={t("tick — home")}
         >
           <TickLogo />
@@ -949,6 +970,7 @@ export function WorkspaceApp({
               )}
             </button>
             <span className="tool-separator" />
+            {headerActions}
             <button
               className="icon-button"
               data-tooltip={
@@ -988,9 +1010,23 @@ export function WorkspaceApp({
           <div className="demo-banner">
             <span>
               <Info size={14} />
-              {t("Demo. Changes stay in this browser.")}
+              {t(
+                runtime.desktop
+                  ? "Demo. Changes stay on this device."
+                  : "Demo. Changes stay in this browser.",
+              )}
             </span>
-            <a href="/login">
+            <a
+              href="/login"
+              onClick={
+                runtime.desktop
+                  ? (event) => {
+                      event.preventDefault();
+                      runtime.leaveDemo();
+                    }
+                  : undefined
+              }
+            >
               {t("Sign in")}
               <ArrowUpRight size={13} />
             </a>
@@ -1989,12 +2025,4 @@ export function WorkspaceApp({
       )}
     </div>
   );
-}
-function download(content: string, filename: string, type: string) {
-  const url = URL.createObjectURL(new Blob([content], { type }));
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = filename.replace(/[<>:"/\\|?*\x00-\x1F]/g, "-");
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

@@ -1,4 +1,8 @@
 "use client";
+import {
+  useWorkspaceRuntime,
+  type WorkspaceRuntime,
+} from "./workspace-runtime";
 import { useEffect, useState } from "react";
 import {
   ArrowUpRight,
@@ -23,25 +27,34 @@ const icons = {
   game: Gamepad2,
 };
 const mediaKinds = ["movie", "series", "book", "comic", "game"] as const;
-const requests = new Map<string, Promise<string | null>>();
+const requests = new WeakMap<
+  WorkspaceRuntime,
+  Map<string, Promise<string | null>>
+>();
 
 function loadBackdrop(
   reference: NonNullable<ReturnType<typeof tmdbReference>>,
+  runtime: WorkspaceRuntime,
 ) {
-  let request = requests.get(reference.key);
+  let cache = requests.get(runtime);
+  if (!cache) {
+    cache = new Map();
+    requests.set(runtime, cache);
+  }
+  let request = cache.get(reference.key);
   if (!request) {
-    request = fetch(`/api/backdrop?kind=${reference.kind}&id=${reference.id}`)
-      .then(async (response) => (response.ok ? response.json() : null))
+    request = runtime
+      .backdrop(reference.kind, reference.id)
       .then((data) =>
-        typeof data?.backdrop_url === "string" &&
+        typeof data === "string" &&
         /^https:\/\/image\.tmdb\.org\/t\/p\/w780\/[A-Za-z0-9_-]+\.(jpg|png|webp)$/.test(
-          data.backdrop_url,
+          data,
         )
-          ? (data.backdrop_url as string)
+          ? data
           : null,
       )
       .catch(() => null);
-    requests.set(reference.key, request);
+    cache.set(reference.key, request);
   }
   return request;
 }
@@ -60,6 +73,7 @@ function MediaShortcut({
   onOpen: () => void;
 }) {
   const { t } = useLanguage();
+  const runtime = useWorkspaceRuntime();
   const reference = tmdbReference(item);
   const [backdrop, setBackdrop] = useState<string | null>(
     demo && reference ? (demoBackdrops[reference.key] ?? null) : null,
@@ -68,13 +82,13 @@ function MediaShortcut({
   useEffect(() => {
     if (demo || !reference) return;
     let mounted = true;
-    loadBackdrop(reference).then((url) => {
+    loadBackdrop(reference, runtime).then((url) => {
       if (mounted) setBackdrop(url);
     });
     return () => {
       mounted = false;
     };
-  }, [demo, reference?.key]);
+  }, [demo, reference?.key, runtime]);
   const steamHero =
     item?.source === "steam" && /^[1-9]\d+$/.test(item.external_id ?? "")
       ? `https://cdn.akamai.steamstatic.com/steam/apps/${item!.external_id}/library_hero.jpg`

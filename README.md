@@ -11,6 +11,7 @@
   <a href="#try-it">Try it locally</a> ·
   <a href="#set-up-your-workspace">Setup</a> ·
   <a href="#deploy-to-vercel">Deploy</a> ·
+  <a href="#windows-app">Desktop</a> ·
   <a href="README.es.md">Español</a>
 </p>
 
@@ -150,6 +151,37 @@ For a small personal installation, **Vercel Hobby + Supabase Free** is a suitabl
 | [Supabase Free](https://supabase.com/pricing)       | 500 MB database and 5 GB egress. Up to two active free projects. Projects may pause after a week of inactivity. |
 
 Limits checked in October 2026; providers may change them. Staying free depends on your usage. If Supabase pauses your project, restore it from its dashboard before signing in. Free hosting does not guarantee uninterrupted availability.
+
+## Windows app
+
+The desktop app bundles the interface locally with Tauri and uses Windows WebView2. It connects directly to your Supabase project; it does not need Vercel, a browser window, Node.js or a local web server to run. The website remains a separate Next.js build using the same components.
+
+To build it, install [Tauri's Windows prerequisites](https://v2.tauri.app/start/prerequisites/#windows): Rust with the MSVC toolchain, Microsoft C++ Build Tools and a Windows SDK. Node.js 24 is needed for development only.
+
+```sh
+npm ci
+npm run desktop
+```
+
+On first launch, enter your Supabase URL and **publishable** key, then sign in with the email and password created by `npm run admin`. The same database migrations and account work for web and desktop. You can also open the demo without a connection.
+
+If you already have a working `.env.local`, import its connection settings locally:
+
+```sh
+npm run desktop:configure
+npm run desktop
+```
+
+This also imports your username/email mapping and optional catalog keys. It does not copy your password or Supabase secret key. Connection settings live in `%APPDATA%\app.tick.desktop`; session and catalog credentials are encrypted for your Windows account using DPAPI. No personal configuration is bundled in the installer.
+
+Use **Connection** on the login screen or the settings icon in the workspace to change the connection and optional TMDB/Comic Vine keys. Catalog requests run in the native process. Notes and JSON exports use the Windows save dialog. Closing the window waits for note saves; if saving fails, tick stays open with your draft.
+
+```sh
+npm run desktop:typecheck
+npm run desktop:build
+```
+
+The installer is written to `src-tauri/target/release/bundle/nsis/`. It installs for the current Windows user and checks for WebView2. Local builds are unsigned. Desktop support currently targets Windows; macOS and Linux credential storage is not implemented. Supabase and catalog features require internet access; offline synchronization is not included.
 
 ## Development
 

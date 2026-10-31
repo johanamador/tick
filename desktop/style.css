@@ -1,0 +1,119 @@
+html {
+  scrollbar-gutter: auto;
+}
+body {
+  min-width: 900px;
+}
+.desktop-loading {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 40px;
+  text-align: center;
+}
+.desktop-recovery {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  margin-top: 24px;
+}
+.desktop-setup {
+  min-height: 100vh;
+}
+.desktop-setup > header {
+  padding: 28px 40px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.desktop-setup > header > svg {
+  width: 104px;
+  height: 35px;
+}
+.desktop-setup > section {
+  width: min(480px, calc(100% - 64px));
+  margin: 8vh auto 48px;
+}
+.desktop-setup h1 {
+  font-size: 28px;
+  font-weight: 550;
+  letter-spacing: -1px;
+}
+.desktop-setup section > p {
+  color: var(--muted);
+  line-height: 1.6;
+}
+.desktop-settings {
+  display: grid;
+  gap: 10px;
+  padding: 24px;
+}
+.desktop-setup .desktop-settings {
+  padding: 20px 0;
+}
+.desktop-settings label {
+  font-size: 13px;
+  margin-top: 8px;
+}
+.desktop-settings input {
+  width: 100%;
+  padding: 11px 12px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--fg);
+  border-radius: 0;
+  outline: none;
+}
+.desktop-settings input:focus {
+  border-color: var(--muted);
+}
+.desktop-settings .desktop-field-hint {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+  margin: 0;
+}
+.desktop-settings details {
+  border-top: 1px solid var(--border);
+  margin-top: 10px;
+  padding-top: 16px;
+}
+.desktop-settings summary {
+  cursor: pointer;
+  color: var(--muted);
+  margin-bottom: 12px;
+}
+.desktop-settings details label {
+  display: block;
+  margin: 16px 0 8px;
+}
+.desktop-text-button {
+  display: block;
+  padding: 8px 0 0;
+  color: var(--muted);
+  background: none;
+  border: 0;
+  cursor: pointer;
+  font-size: 12px;
+}
+.desktop-connection-button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  background: none;
+  border: 0;
+  padding: 0;
+  margin-top: 24px;
+  cursor: pointer;
+  font-size: 12px;
+}
+.desktop-connection-button:hover {
+  color: var(--fg);
+}
+.login-panel button.preview-link {
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}

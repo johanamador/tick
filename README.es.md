@@ -76,6 +76,37 @@ Para uso personal pequeño, Vercel Hobby y Supabase Free son adecuados. Hobby pe
 
 Al actualizar, aplica las migraciones nuevas sin recrear la base de datos.
 
+## Aplicación de Windows
+
+La aplicación de escritorio incluye la interfaz localmente con Tauri y utiliza WebView2 de Windows. Se conecta directamente a tu proyecto de Supabase. Para usarla no necesitas Vercel, una ventana del navegador, Node.js ni un servidor web local. La web conserva su compilación independiente con Next.js y comparte los componentes.
+
+Para compilarla, instala los [requisitos de Tauri para Windows](https://v2.tauri.app/start/prerequisites/#windows): Rust con MSVC, las herramientas de C++ de Microsoft y un SDK de Windows. Node.js 24 solo se necesita para desarrollar.
+
+```sh
+npm ci
+npm run desktop
+```
+
+Al abrirla por primera vez, introduce la URL y la **clave pública** de Supabase. Inicia sesión con el correo y la contraseña creados con `npm run admin`. Se utilizan las mismas migraciones y la misma cuenta que en la web. También puedes abrir la demo sin configurar una conexión.
+
+Si ya tienes un archivo `.env.local` configurado:
+
+```sh
+npm run desktop:configure
+npm run desktop
+```
+
+El comando importa la conexión, la correspondencia entre usuario y correo y las claves opcionales de los catálogos. No copia tu contraseña ni la clave secreta de Supabase. La configuración queda en `%APPDATA%\app.tick.desktop`. Windows cifra la sesión y las claves de los catálogos con DPAPI para tu cuenta. El instalador no incluye configuración personal.
+
+Puedes cambiar la conexión y los tokens opcionales de TMDB/Comic Vine desde **Conexión**, en el login o en los ajustes del espacio. Los catálogos se consultan desde el proceso nativo. Las exportaciones de notas y datos utilizan el diálogo de guardado de Windows. Al cerrar, la aplicación intenta guardar las notas; si falla, conserva la ventana abierta con el borrador.
+
+```sh
+npm run desktop:typecheck
+npm run desktop:build
+```
+
+El instalador aparece en `src-tauri/target/release/bundle/nsis/`. Se instala para el usuario actual y comprueba WebView2. Las compilaciones locales no están firmadas. Esta versión de escritorio está orientada a Windows; el almacenamiento seguro para macOS y Linux todavía no está implementado. Supabase y los catálogos requieren conexión a internet; no incluye sincronización sin conexión.
+
 ## Desarrollo
 
 ```sh

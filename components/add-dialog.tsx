@@ -1,4 +1,5 @@
 "use client";
+import { useWorkspaceRuntime } from "./workspace-runtime";
 import { useLanguage } from "./language-provider";
 import { useEffect, useState } from "react";
 import {
@@ -59,6 +60,7 @@ export function AddDialog({
   onClose: () => void;
 }) {
   const { t, locale } = useLanguage();
+  const runtime = useWorkspaceRuntime();
   const [kind, setKind] = useState<Kind>(editing?.kind || defaultKind);
   const [manual, setManual] = useState(!!editing || defaultKind === "task");
   const [query, setQuery] = useState("");
@@ -103,11 +105,13 @@ export function AddDialog({
             ),
           );
         } else {
-          const response = await fetch(
-            `/api/search?kind=${kind}&q=${encodeURIComponent(query)}&lang=${locale}`,
-            { signal: controller.signal },
+          const data = await runtime.search(
+            kind,
+            query,
+            locale,
+            controller.signal,
           );
-          const data = await response.json();
+          if (controller.signal.aborted) return;
           setResults(data.results || []);
           setNotice(data.error || data.notice || "");
         }
@@ -122,7 +126,7 @@ export function AddDialog({
       clearTimeout(timer);
       controller.abort();
     };
-  }, [query, kind, manual, demo, locale]);
+  }, [query, kind, manual, demo, locale, runtime]);
   async function save(result: MetadataResult, key: string) {
     setSaving(key);
     setNotice("");

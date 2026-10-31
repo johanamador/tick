@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getAdmin } from "@/lib/supabase/server";
 import { kindSchema } from "@/lib/validation";
 import type { MetadataResult } from "@/lib/types";
-import { steamResults } from "@/lib/games";
+import { catalogResults } from "@/lib/catalog-results";
 export async function GET(request: Request) {
   if (!(await getAdmin()))
     return NextResponse.json({ error: "Sign in to search." }, { status: 401 });
@@ -35,22 +35,7 @@ export async function GET(request: Request) {
       );
       if (!response.ok) throw new Error("provider");
       const data = await response.json();
-      results = (data.results || [])
-        .slice(0, 12)
-        .map((item: Record<string, unknown>) => ({
-          kind,
-          title: String(item.title || item.name),
-          year: String(item.release_date || item.first_air_date || "").slice(
-            0,
-            4,
-          ),
-          subtitle: String(item.original_title || item.original_name || ""),
-          cover_url: item.poster_path
-            ? `https://image.tmdb.org/t/p/w342${item.poster_path}`
-            : null,
-          source: "tmdb",
-          external_id: String(item.id),
-        }));
+      results = catalogResults(kind, "tmdb", data);
     } else if (kind === "game") {
       const response = await fetch(
         `https://store.steampowered.com/api/storesearch/?term=${encodeURIComponent(query)}&l=${locale === "es" ? "spanish" : "english"}&cc=US`,
@@ -58,7 +43,7 @@ export async function GET(request: Request) {
       );
       if (!response.ok) throw new Error("provider");
       const data = await response.json();
-      results = steamResults(data.items || []);
+      results = catalogResults(kind, "steam", data);
     } else if (kind === "book" || kind === "comic") {
       if (kind === "comic" && process.env.COMIC_VINE_API_KEY) {
         const response = await fetch(
@@ -67,28 +52,7 @@ export async function GET(request: Request) {
         );
         if (!response.ok) throw new Error("provider");
         const data = await response.json();
-        if (data.status_code !== 1) throw new Error("provider");
-        results = (data.results || []).map(
-          (item: {
-            id: number;
-            name: string;
-            start_year: string;
-            publisher?: {
-              name: string;
-            };
-            image?: {
-              small_url: string;
-            };
-          }) => ({
-            kind,
-            title: item.name,
-            year: item.start_year || "",
-            subtitle: item.publisher?.name || "",
-            cover_url: item.image?.small_url || null,
-            source: "comicvine",
-            external_id: String(item.id),
-          }),
-        );
+        results = catalogResults(kind, "comicvine", data);
       } else {
         const response = await fetch(
           `https://openlibrary.org/search.json?q=${encodeURIComponent(query)}&limit=12&fields=key,title,author_name,first_publish_year,cover_i`,
@@ -101,25 +65,7 @@ export async function GET(request: Request) {
         );
         if (!response.ok) throw new Error("provider");
         const data = await response.json();
-        results = (data.docs || []).map(
-          (item: {
-            key: string;
-            title: string;
-            first_publish_year?: number;
-            author_name?: string[];
-            cover_i?: number;
-          }) => ({
-            kind,
-            title: item.title,
-            year: String(item.first_publish_year || ""),
-            subtitle: item.author_name?.slice(0, 2).join(", ") || "",
-            cover_url: item.cover_i
-              ? `https://covers.openlibrary.org/b/id/${item.cover_i}-M.jpg`
-              : null,
-            source: "openlibrary",
-            external_id: item.key,
-          }),
-        );
+        results = catalogResults(kind, "openlibrary", data);
       }
     }
     return NextResponse.json(

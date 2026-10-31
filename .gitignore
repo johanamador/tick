@@ -11,3 +11,7 @@ test-results/
 *.log
 supabase/.temp/
 supabase/.branches/
+desktop/dist/
+desktop/public/
+src-tauri/target/
+src-tauri/gen/

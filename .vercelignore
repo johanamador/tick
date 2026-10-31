@@ -10,3 +10,5 @@ supabase/.temp/
 supabase/.branches/
 *.tsbuildinfo
 *.log
+desktop/
+src-tauri/

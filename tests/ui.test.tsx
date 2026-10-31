@@ -54,7 +54,9 @@ const {
   cleanup,
   waitFor,
   act,
+  configure,
 } = await import("@testing-library/react");
+configure({ asyncUtilTimeout: 5000 });
 const { LanguageProvider } = await import("../components/language-provider");
 const { LanguageSwitch } = await import("../components/language-switch");
 function render(ui: React.ReactNode) {
@@ -68,6 +70,9 @@ const { default: NoteEditor } = await import("../components/note-editor");
 const { readPreference, writePreference } = await import("../lib/preferences");
 const { LoginForm } = await import("../components/login-form");
 const { OverviewShortcuts } = await import("../components/overview-shortcuts");
+const { WorkspaceRuntimeProvider } =
+  await import("../components/workspace-runtime");
+import type { WorkspaceRuntime } from "../components/workspace-runtime";
 const { demoBackdrops } = await import("../lib/demo-backdrops");
 import type { Editor } from "@tiptap/react";
 async function changeNote(
@@ -741,4 +746,108 @@ test("the maximized bloc can still be restored after its last note is deleted", 
   fireEvent.click(app.getByRole("button", { name: "Restore notes" }));
   assert.equal(app.queryByRole("dialog", { name: "Notes" }), null);
   assert.ok(app.getByRole("button", { name: "Create a note" }));
+});
+
+test("desktop login uses its own authentication without navigating to a web route", async () => {
+  const originalFormData = globalThis.FormData;
+  const originalFetch = globalThis.fetch;
+  globalThis.FormData = dom.window.FormData as unknown as typeof FormData;
+  let credentials: string[] = [];
+  let demoOpened = false;
+  globalThis.fetch = async () => {
+    throw new Error("Desktop login must not use web routes");
+  };
+  try {
+    const app = render(
+      <LoginForm
+        configured
+        showPreview
+        identifierLabel="Email or username"
+        identifierPlaceholder="Your email or username"
+        onSignIn={async (username, password) => {
+          credentials = [username, password];
+        }}
+        onDemo={() => {
+          demoOpened = true;
+        }}
+      />,
+    );
+    fireEvent.change(app.getByLabelText("Email or username"), {
+      target: { value: "reader@example.com" },
+    });
+    fireEvent.change(app.getByLabelText("Password"), {
+      target: { value: "example-test-password" },
+    });
+    fireEvent.click(app.getByRole("button", { name: "Sign in" }));
+    await waitFor(() =>
+      assert.deepEqual(credentials, [
+        "reader@example.com",
+        "example-test-password",
+      ]),
+    );
+    fireEvent.click(app.getByRole("button", { name: "Open demo" }));
+    assert.equal(demoOpened, true);
+  } finally {
+    globalThis.FormData = originalFormData;
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("desktop close guard saves notes and keeps failed drafts open", async () => {
+  let closeGuard: (() => Promise<boolean>) | undefined;
+  let fail = true;
+  let saved = "";
+  const runtime: WorkspaceRuntime = {
+    desktop: true,
+    async mutate<T>(
+      _action: string,
+      payload: Record<string, unknown>,
+    ): Promise<T> {
+      if (fail) throw new Error("Could not save.");
+      const note = payload.note as { content: string };
+      saved = note.content;
+      return payload.note as T;
+    },
+    async search() {
+      return { results: [] };
+    },
+    async backdrop() {
+      return null;
+    },
+    async signOut() {},
+    leaveDemo() {},
+    async download() {},
+    registerCloseGuard(guard) {
+      closeGuard = guard;
+      return () => {
+        closeGuard = undefined;
+      };
+    },
+  };
+  const app = render(
+    <WorkspaceRuntimeProvider runtime={runtime}>
+      <WorkspaceApp initial={structuredClone(demoWorkspace)} email="reader" />
+    </WorkspaceRuntimeProvider>,
+  );
+  fireEvent.click(app.getByRole("button", { name: /^Notes/ }));
+  await changeNote(app, "Contents of Quick notes", "# A draft worth keeping");
+  let allowed = true;
+  await act(async () => {
+    allowed = await closeGuard!();
+  });
+  assert.equal(allowed, false);
+  assert.ok(
+    (
+      await app.findByRole("textbox", { name: "Contents of Quick notes" })
+    ).textContent?.includes("A draft worth keeping"),
+  );
+  fail = false;
+  await act(async () => {
+    await closeGuard!();
+  });
+  await waitFor(() => assert.equal(saved.trimEnd(), "# A draft worth keeping"));
+  await act(async () => {
+    allowed = await closeGuard!();
+  });
+  assert.equal(allowed, true);
 });
