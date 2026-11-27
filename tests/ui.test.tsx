@@ -851,3 +851,54 @@ test("desktop close guard saves notes and keeps failed drafts open", async () =>
   });
   assert.equal(allowed, true);
 });
+
+test("a wishlist reorder network failure restores the loaded page and can be retried", async () => {
+  const { demoWishes } = await import("../lib/wishlist-demo");
+  const items = demoWishes.slice(0, 2).map((item, position) => ({ ...item, position }));
+  const [first, second] = items;
+  const orders: string[][] = [];
+  let reads = 0;
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (_url, options) => {
+    const { action, ids } = JSON.parse(String(options?.body));
+    if (action === "list_wishlist") reads++;
+    else if (action === "reorder_wishes") {
+      orders.push(ids);
+      if (orders.length === 1) throw new TypeError("Failed to fetch");
+    } else {
+      throw new Error("Unexpected workspace action: " + action);
+    }
+    const data = action === "list_wishlist"
+      ? { available: true, items, total: items.length, page: 1, categories: [], sites: [] }
+      : null;
+    return Response.json({ data });
+  };
+
+  try {
+    writePreference("wishlist-view-v1", JSON.stringify({ sort: "manual" }));
+    const app = render(<WorkspaceApp initial={demoWorkspace} email="test" />);
+    fireEvent.click(app.getByRole("button", { name: /^Wishlist$/ }));
+    await app.findByRole("heading", { name: second.title });
+    const cards = () => Array.from(app.container.querySelectorAll(".wish-grid article"));
+    const titles = () => cards().map((card) => card.querySelector("h2")?.textContent);
+    function moveFirstToSecond() {
+      fireEvent.drop(cards()[1], { dataTransfer: { getData: () => first.id } });
+    }
+
+    moveFirstToSecond();
+    await app.findByText("Could not save the wish order. Try again.");
+    assert.equal(app.queryByText("Could not load the wishlist."), null);
+    assert.deepEqual(titles(), [first.title, second.title]);
+    assert.equal(reads, 1);
+
+    moveFirstToSecond();
+    await waitFor(() => assert.deepEqual(orders, [
+      [second.id, first.id],
+      [second.id, first.id],
+    ]));
+    assert.deepEqual(titles(), [second.title, first.title]);
+    assert.equal(reads, 1);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});

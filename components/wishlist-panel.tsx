@@ -721,6 +721,8 @@ export default function WishlistPanel({
 
   async function reorder(from: string, to: string) {
     if (!canDrag || from === to) return;
+    const next = moveItems(visible, visible, from, to);
+    if (next === visible) return;
     setWorking(true);
     setError("");
     try {
@@ -735,14 +737,16 @@ export default function WishlistPanel({
           ),
         );
       } else {
-        const next = moveItems(visible, visible, from, to);
-        if (next !== visible) {
-          setResult((current) => current && { ...current, items: next });
-          await mutate("reorder_wishes", { ids: next.map((item) => item.id) });
-        }
+        setResult((current) =>
+          current?.items === visible ? { ...current, items: next } : current,
+        );
+        await mutate("reorder_wishes", { ids: next.map((item) => item.id) });
       }
     } catch {
-      if (!demo) refresh();
+      if (!demo)
+        setResult((current) =>
+          current?.items === next ? { ...current, items: visible } : current,
+        );
       setError("Could not save the wish order. Try again.");
     } finally {
       setWorking(false);
