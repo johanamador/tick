@@ -6,6 +6,7 @@ AGENTS.md
 .next/
 node_modules/
 test-results/
+tests/
 supabase/.temp/
 supabase/.branches/
 *.tsbuildinfo
