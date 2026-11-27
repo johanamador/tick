@@ -42,12 +42,12 @@ export function selectItems(
   );
 }
 
-export function moveItems(
-  items: Item[],
-  visible: Item[],
+export function moveItems<T extends { id: string; position: number }>(
+  items: T[],
+  visible: T[],
   fromId: string,
   toId: string,
-): Item[] {
+): T[] {
   const from = visible.findIndex((item) => item.id === fromId);
   const to = visible.findIndex((item) => item.id === toId);
   if (from < 0 || to < 0 || from === to) return items;

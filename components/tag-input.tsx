@@ -6,12 +6,15 @@ export function TagInput({
   value,
   onChange,
   suggestions = [],
+  categories = false,
 }: {
   value: string[];
   onChange: (tags: string[]) => void;
   suggestions?: string[];
+  categories?: boolean;
 }) {
   const { t, locale } = useLanguage();
+  const maxLength = categories ? 48 : 32;
   const id = useId();
   const [draft, setDraft] = useState("");
   const [error, setError] = useState("");
@@ -31,8 +34,14 @@ export function TagInput({
   function add(text = draft) {
     const tag = text.trim();
     if (!tag) return;
-    if (tag.length > 32) {
-      setError(t("Use up to 32 characters per tag."));
+    if (tag.length > maxLength) {
+      setError(
+        t(
+          categories
+            ? "Use up to 48 characters per category."
+            : "Use up to 32 characters per tag.",
+        ),
+      );
       return;
     }
     if (
@@ -46,7 +55,13 @@ export function TagInput({
       return;
     }
     if (value.length >= 8) {
-      setError(t("You can add up to 8 tags."));
+      setError(
+        t(
+          categories
+            ? "You can add up to 8 categories."
+            : "You can add up to 8 tags.",
+        ),
+      );
       return;
     }
     onChange([...value, tag]);
@@ -56,14 +71,17 @@ export function TagInput({
   }
   return (
     <div className="tag-editor">
-      <label htmlFor={id}>{t("Tags")}</label>
+      <label htmlFor={id}>{t(categories ? "Categories" : "Tags")}</label>
       <div className="tag-input-box">
         {value.map((tag) => (
           <span className="tag-chip" key={tag}>
             {tag}
             <button
               type="button"
-              aria-label={t("Remove tag {tag}", { tag: tag })}
+              aria-label={t(
+                categories ? "Remove category {tag}" : "Remove tag {tag}",
+                { tag },
+              )}
               onClick={() =>
                 onChange(value.filter((existing) => existing !== tag))
               }
@@ -90,13 +108,17 @@ export function TagInput({
           value={draft}
           placeholder={
             value.length >= 8
-              ? t("Maximum 8 tags")
+              ? t(categories ? "Maximum 8 categories" : "Maximum 8 tags")
               : value.length
-                ? t("Another tag…")
-                : t("New tag, then Enter")
+                ? t(categories ? "Another category…" : "Another tag…")
+                : t(
+                    categories
+                      ? "Write a category and press Enter"
+                      : "New tag, then Enter",
+                  )
           }
           disabled={value.length >= 8}
-          maxLength={32}
+          maxLength={maxLength}
           onChange={(event) => {
             setDraft(event.target.value);
             setError("");
@@ -149,7 +171,7 @@ export function TagInput({
           <button
             className="icon-button"
             type="button"
-            aria-label={t("Add tag")}
+            aria-label={t(categories ? "Add category" : "Add tag")}
             onMouseDown={(event) => event.preventDefault()}
             onClick={() => add()}
           >
@@ -162,7 +184,7 @@ export function TagInput({
           className="tag-suggestions"
           role="listbox"
           id={`${id}-options`}
-          aria-label={t("Existing tags")}
+          aria-label={t(categories ? "Existing categories" : "Existing tags")}
         >
           {candidates.map((tag, index) => (
             <button

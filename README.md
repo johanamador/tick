@@ -185,6 +185,14 @@ The installer is written to `src-tauri/target/release/bundle/nsis/`. It installs
 
 ## Development
 
+### Wishlist
+
+Try the wishlist in `/demo`, where changes stay in the browser. Press **N** to add a wish. Type a category and press **Enter** to add it. Each wish can have several categories or none. Drag cards to reorder them and open a card to view its notes or edit it.
+
+The wishlist has photo, card and compact list views. The browser remembers view, columns, sort and category filters. Prices are sorted by currency using the lowest available bound. Select **Manual order** to drag cards. Pages load up to 24 wishes and compact list photos load when you open a wish.
+
+Paste or drop an image to set a wish photo or a shopping site icon. You can delete sites you added from the shopping sites dialog. Product links keep working. For the private workspace, apply the wishlist migrations in `supabase/migrations/` through `202611270005_wishlist_site_delete.sql` in order. Photos go into a private bucket as WebP at up to 96 KiB and site icons are limited to 24 KiB.
+
 ```sh
 npm run typecheck
 npm test

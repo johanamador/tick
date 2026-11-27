@@ -19,6 +19,7 @@ import {
   Gamepad2,
   GripVertical,
   Grid2X2,
+  Heart,
   Inbox,
   Info,
   ListChecks,
@@ -36,7 +37,6 @@ import {
   Pencil,
   Plus,
   RotateCcw,
-  Search,
   ShieldCheck,
   Sun,
   Trash2,
@@ -50,6 +50,7 @@ import { useWorkspaceRuntime } from "./workspace-runtime";
 import { AddDialog } from "./add-dialog";
 import { Modal } from "./modal";
 import { CompactSelect } from "./compact-select";
+import { FilterSearch } from "./filter-search";
 import { TickLogo } from "./tick-logo";
 import { OverviewShortcuts } from "./overview-shortcuts";
 import { LanguageSwitch } from "./language-switch";
@@ -75,6 +76,7 @@ import {
 } from "@/lib/types";
 import { moveItems, selectItems } from "@/lib/workspace";
 const NoteEditor = lazy(() => import("./note-editor"));
+const WishlistPanel = lazy(() => import("./wishlist-panel"));
 const iconMap = {
   all: Inbox,
   movie: Film,
@@ -85,12 +87,14 @@ const iconMap = {
   task: ListChecks,
   notes: NotebookPen,
   completed: CircleCheck,
+  wishlist: Heart,
 };
 const sectionNames: Record<Section, string> = {
   all: "All items",
   ...labels,
   notes: "Notes",
   completed: "Completed",
+  wishlist: "Wishlist",
 };
 type Toast = {
   message: string;
@@ -147,6 +151,7 @@ export function WorkspaceApp({
   );
   const [listId, setListId] = useState("");
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
+  const [dropTarget, setDropTarget] = useState<string>();
   const [noteId, setNoteId] = useState(initial.notes[0]?.id || "");
   const [add, setAdd] = useState(false);
   const [editing, setEditing] = useState<Item>();
@@ -162,6 +167,7 @@ export function WorkspaceApp({
   const [deleteDialog, setDeleteDialog] = useState<DeleteDialog>();
   const [dialogBusy, setDialogBusy] = useState(false);
   const filterRef = useRef<HTMLInputElement>(null);
+  const addWishRef = useRef<HTMLButtonElement>(null);
   const dirty = useRef(new Map<string, Note>());
   const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
   const noteQueue = useRef(Promise.resolve());
@@ -181,6 +187,24 @@ export function WorkspaceApp({
     const timer = setTimeout(() => setToast(null), toast.error ? 10000 : 6500);
     return () => clearTimeout(timer);
   }, [toast]);
+  useEffect(() => {
+    if (!demo) return;
+    function openWishlistFromHash(event?: HashChangeEvent) {
+      const hash = event ? new URL(event.newURL).hash : window.location.hash;
+      if (hash === "#wishlist") {
+        if (event && window.location.hash !== hash) {
+          const { pathname, search } = window.location;
+          window.history.replaceState(window.history.state, "", pathname + search + hash);
+        }
+        setSection("wishlist");
+      } else if (event && new URL(event.oldURL).hash === "#wishlist") {
+        setSection((current) => (current === "wishlist" ? "all" : current));
+      }
+    }
+    openWishlistFromHash();
+    window.addEventListener("hashchange", openWishlistFromHash);
+    return () => window.removeEventListener("hashchange", openWishlistFromHash);
+  }, [demo]);
   useEffect(() => {
     try {
       const storedTheme = readPreference("theme");
@@ -306,11 +330,11 @@ export function WorkspaceApp({
         event.preventDefault();
         filterRef.current?.focus();
       }
-      if (event.key.toLowerCase() === "n" && !event.ctrlKey && !event.metaKey) {
+      if (event.key.toLowerCase() === "n" && !event.ctrlKey && !event.metaKey && !event.altKey) {
         event.preventDefault();
-        section === "notes"
-          ? setNameDialog({ type: "note", title: t("Untitled") })
-          : setAdd(true);
+        if (section === "wishlist") addWishRef.current?.click();
+        else if (section === "notes") setNameDialog({ type: "note", title: t("Untitled") });
+        else setAdd(true);
       }
       if (event.key === "Escape") setMenuId(null);
     }
@@ -667,6 +691,10 @@ export function WorkspaceApp({
   );
   function navigate(next: Section) {
     setSection(next);
+    setDropTarget(undefined);
+    if (demo && next !== "wishlist" && window.location.hash === "#wishlist") {
+      window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    }
     setQuery("");
     setMenuId(null);
     setSidebar(false);
@@ -798,22 +826,33 @@ export function WorkspaceApp({
     );
   }
   function dragProps(item: Item, collection: Item[]) {
+    const draggable = sort === "manual" && section !== "completed";
     return {
-      draggable: sort === "manual" && section !== "completed",
+      draggable,
+      "data-drop-target": draggable && dropTarget === item.id ? true : undefined,
       onDragStart: (event: React.DragEvent) => {
         event.dataTransfer.setData("text/tick", item.id);
         event.dataTransfer.effectAllowed = "move";
       },
       onDragOver: (event: React.DragEvent) => {
-        if (sort === "manual") {
+        if (draggable && event.dataTransfer.types.includes("text/tick")) {
           event.preventDefault();
           event.dataTransfer.dropEffect = "move";
+          setDropTarget(item.id);
         }
       },
+      onDragLeave: (event: React.DragEvent) => {
+        if (!(event.relatedTarget instanceof Node) || !event.currentTarget.contains(event.relatedTarget))
+          setDropTarget((current) => current === item.id ? undefined : current);
+      },
+      onDragEnd: () => setDropTarget(undefined),
       onDrop: (event: React.DragEvent) => {
-        event.preventDefault();
         const id = event.dataTransfer.getData("text/tick");
-        if (id) void reorder(id, item.id, collection);
+        setDropTarget(undefined);
+        if (draggable && id) {
+          event.preventDefault();
+          void reorder(id, item.id, collection);
+        }
       },
     };
   }
@@ -872,6 +911,14 @@ export function WorkspaceApp({
                 </button>
               );
             })}
+            <button
+              className={`nav-item ${section === "wishlist" ? "active" : ""}`}
+              aria-current={section === "wishlist" ? "page" : undefined}
+              onClick={() => navigate("wishlist")}
+            >
+              <Heart size={18} />
+              <span>{t("Wishlist")}</span>
+            </button>
           </nav>
           <span className="nav-label second">{t("LIBRARY")}</span>
           <nav aria-label={t("Library")}>
@@ -928,7 +975,11 @@ export function WorkspaceApp({
       </aside>
       <div
         className={
-          section === "notes" ? "main-shell notes-layout" : "main-shell"
+          section === "notes"
+            ? "main-shell notes-layout"
+            : section === "wishlist"
+              ? "main-shell wishlist-layout"
+              : "main-shell"
         }
       >
         <header className="topbar">
@@ -1036,6 +1087,11 @@ export function WorkspaceApp({
           id="main-content"
           className={`workspace-content ${section === "notes" ? "notes-page" : ""}`}
         >
+          {section === "wishlist" ? (
+            <Suspense fallback={<div className="empty-state"><p>{t("Loading wishlist")}</p></div>}>
+              <WishlistPanel demo={demo} mutate={api} searchRef={filterRef} addRef={addWishRef} />
+            </Suspense>
+          ) : <>
           <div className="page-heading">
             <div>
               <h1>
@@ -1404,31 +1460,13 @@ export function WorkspaceApp({
                 </div>
               )}
               <div className="filter-bar">
-                <div className="search-field filter-search">
-                  <Search size={16} />
-                  <input
-                    ref={filterRef}
-                    aria-label={t("Search your items")}
-                    placeholder={
-                      section === "completed"
-                        ? t("Search completed items…")
-                        : t("Search your items…")
-                    }
-                    value={query}
-                    onChange={(event) => setQuery(event.target.value)}
-                  />
-                  {query ? (
-                    <button
-                      className="icon-button"
-                      aria-label={t("Clear search")}
-                      onClick={() => setQuery("")}
-                    >
-                      <X size={13} />
-                    </button>
-                  ) : (
-                    <kbd>/</kbd>
-                  )}
-                </div>
+                <FilterSearch
+                  inputRef={filterRef}
+                  label={t("Search your items")}
+                  placeholder={t(section === "completed" ? "Search completed items…" : "Search your items…")}
+                  value={query}
+                  onChange={setQuery}
+                />
                 <div className="filter-controls">
                   {!!availableTags.length && (
                     <CompactSelect
@@ -1764,6 +1802,7 @@ export function WorkspaceApp({
               )}
             </>
           )}
+          </>}
         </main>
       </div>
       {(add || editing) && (

@@ -5,6 +5,7 @@ import { LanguageProvider } from "@/components/language-provider";
 import { DesktopApp } from "./app";
 import "../app/globals.css";
 import "./style.css";
+import "../components/wishlist.css";
 
 class DesktopErrorBoundary extends Component<
   { children: ReactNode },

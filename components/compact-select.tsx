@@ -13,6 +13,7 @@ type Props = {
   options: Option[];
   icon?: ReactNode;
   className?: string;
+  triggerLabel?: string;
 } & (
   | {
       multiple?: false;
@@ -23,6 +24,8 @@ type Props = {
       multiple: true;
       value: string[];
       onValueChange: (value: string[]) => void;
+      allLabel?: string;
+      countLabel?: (count: number) => string;
     }
 );
 export function CompactSelect(props: Props) {
@@ -32,15 +35,21 @@ export function CompactSelect(props: Props) {
   const [container, setContainer] = useState<HTMLElement>();
   const selected = props.multiple
     ? props.value.length === 0
-      ? t("All tags")
+      ? (props.allLabel ?? t("All tags"))
       : props.value.length === 1
         ? props.value[0]
-        : t("{count} tags", { count: props.value.length })
+        : (props.countLabel?.(props.value.length) ??
+          t("{count} tags", { count: props.value.length }))
     : options.find((option) => option.value === props.value)?.label;
   const indicator = (
     <Menu.ItemIndicator>
       <Check size={13} aria-hidden="true" />
     </Menu.ItemIndicator>
+  );
+  const checkbox = (
+    <span className="compact-check" aria-hidden="true">
+      {indicator}
+    </span>
   );
   return (
     <Menu.Root
@@ -56,7 +65,9 @@ export function CompactSelect(props: Props) {
         className={`compact-select ${className}`}
       >
         {icon}
-        <span className="compact-select-value">{selected}</span>
+        <span className="compact-select-value">
+          {props.triggerLabel ?? selected}
+        </span>
         <ChevronDown size={13} aria-hidden="true" />
       </Menu.Trigger>
       <Menu.Portal container={container}>
@@ -75,8 +86,8 @@ export function CompactSelect(props: Props) {
                 onSelect={(event) => event.preventDefault()}
                 className="compact-select-option"
               >
-                <span>{t("All tags")}</span>
-                {indicator}
+                {checkbox}
+                <span>{props.allLabel ?? t("All tags")}</span>
               </Menu.CheckboxItem>
               <Menu.Separator className="compact-select-separator" />
               {options.map((option) => {
@@ -104,8 +115,8 @@ export function CompactSelect(props: Props) {
                       )
                     }
                   >
+                    {checkbox}
                     <span>{option.label}</span>
-                    {indicator}
                   </Menu.CheckboxItem>
                 );
               })}

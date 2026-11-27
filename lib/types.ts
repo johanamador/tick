@@ -7,7 +7,7 @@ export const kinds = [
   "task",
 ] as const;
 export type Kind = (typeof kinds)[number];
-export type Section = "all" | Kind | "notes" | "completed";
+export type Section = "all" | Kind | "notes" | "completed" | "wishlist";
 export type Sort = "manual" | "newest" | "oldest" | "title";
 export const priorities = ["low", "normal", "high", "urgent"] as const;
 export type Priority = (typeof priorities)[number];

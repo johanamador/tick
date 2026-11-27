@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import "@/components/wishlist.css";
 import { LanguageProvider } from "@/components/language-provider";
 
 const description =

@@ -5,6 +5,7 @@ const destination = resolve("desktop/public");
 await mkdir(destination, { recursive: true });
 for (const asset of [
   "fonts",
+  "wishlist",
   "ja.svg",
   "github.svg",
   "tmdb.svg",

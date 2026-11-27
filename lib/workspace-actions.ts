@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
+import { executeWishlistAction } from "./wishlist-actions";
 import {
   itemInput,
   noteInput,
@@ -15,6 +16,16 @@ export async function executeWorkspaceAction(
 ): Promise<unknown> {
   let data: unknown = null;
   switch (body.action) {
+    case "list_wishlist":
+    case "read_wish":
+    case "save_wishlist_site":
+    case "delete_wishlist_site":
+    case "reorder_wishes":
+    case "create_wish":
+    case "update_wish":
+    case "acquire_wish":
+    case "delete_wish":
+      return executeWishlistAction(client, userId, body);
     case "create_item": {
       const item = itemInput.parse(body.item);
       const { data: last } = await client

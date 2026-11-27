@@ -696,6 +696,13 @@ kbd {
 .media-card[draggable="true"]:active {
   cursor: grabbing;
 }
+.media-card[data-drop-target="true"] .card-cover,
+.media-row[data-drop-target="true"],
+.task-row[data-drop-target="true"],
+.wish-list-row[data-drop-target="true"] {
+  outline: 1px solid var(--fg);
+  outline-offset: 4px;
+}
 .card-cover {
   aspect-ratio: 2/3;
   position: relative;
@@ -1405,17 +1412,21 @@ kbd {
 .manual-form {
   padding: 24px;
 }
-.manual-form > label {
+.manual-form > label,
+.manual-form .field-label {
   display: block;
   font-size: 11px;
   color: var(--muted);
+}
+.manual-form > label {
   margin: 20px 0 9px;
 }
 .manual-form > label:first-child {
   margin-top: 0;
 }
 .manual-form > input,
-.manual-form > select {
+.manual-form > select,
+.manual-form .form-field {
   display: block;
   width: 100%;
   height: 39px;
@@ -2404,6 +2415,25 @@ button.tag-chip:hover,
 }
 .compact-select-option[data-state="checked"] {
   color: var(--fg);
+}
+.compact-select-option[role="menuitemcheckbox"] {
+  justify-content: flex-start;
+  gap: 9px;
+}
+.compact-check {
+  display: grid;
+  flex: 0 0 15px;
+  place-items: center;
+  width: 15px;
+  height: 15px;
+  border: 1px solid var(--border);
+  background: var(--panel);
+}
+.compact-check > svg {
+  display: block;
+}
+.compact-select-option[data-state="checked"] .compact-check {
+  border-color: var(--muted);
 }
 .compact-select-separator {
   height: 1px;

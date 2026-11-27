@@ -12,6 +12,7 @@ Un espacio personal para organizar películas, series, libros, cómics, juegos, 
 - Listas de tareas con iconos Lucide y cuatro niveles de prioridad.
 - Bloc con pestañas, listas, casillas, descarga Markdown y vista maximizada.
 - Perfil editable con foto opcional.
+- Lista de deseos con categorías, rangos de precios, enlaces de compra y fotos cuadradas.
 - Interfaz en español e inglés y temas claro y oscuro.
 - Demo pública en `/demo`, con datos de ejemplo en inglés. Los cambios de la demo se guardan solo en el navegador.
 
@@ -108,6 +109,14 @@ npm run desktop:build
 El instalador aparece en `src-tauri/target/release/bundle/nsis/`. Se instala para el usuario actual y comprueba WebView2. Las compilaciones locales no están firmadas. Esta versión de escritorio está orientada a Windows; el almacenamiento seguro para macOS y Linux todavía no está implementado. Supabase y los catálogos requieren conexión a internet; no incluye sincronización sin conexión.
 
 ## Desarrollo
+
+### Lista de deseos
+
+Puedes probarla en `/demo`, donde los cambios se guardan en el navegador. Pulsa **N** para añadir un deseo. Escribe una categoría y pulsa **Enter** para añadirla. Puedes combinar varias o dejar el campo vacío. Arrastra las fichas para ordenarlas y abre una ficha para ver sus notas o editarla.
+
+La lista tiene vistas de fotos, fichas y lista compacta. La vista, las columnas, el orden y los filtros de categoría se guardan en el navegador. El precio se ordena dentro de cada moneda, usando el mínimo disponible. Elige **Orden manual** para arrastrar fichas. Cada página carga hasta 24 deseos y la lista compacta carga las fotos al abrir una ficha.
+
+Puedes pegar o arrastrar la foto de un deseo y el icono de un sitio de compra. Desde el modal de sitios puedes eliminar los que añadiste. Los enlaces de los productos siguen funcionando. En el espacio privado, aplica en orden las migraciones de wishlist de `supabase/migrations/` hasta `202611270005_wishlist_site_delete.sql`. Las fotos van al bucket privado como WebP de hasta 96 KiB y los iconos ocupan hasta 24 KiB.
 
 ```sh
 npm run typecheck
